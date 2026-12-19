@@ -66,3 +66,9 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Generated datasets
+data/
+
+# Benchmark results (report ke liye chahiye)
+!benchmarks/results.csv
