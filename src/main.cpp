@@ -251,6 +251,55 @@ class BST {
         delete node;
     }
 
+    // sab se chhota ID wala node dhoondo (left-most)
+    TreeNode* minNode(TreeNode* node) {
+        while (node->left != NULL) {
+            node = node->left;
+        }
+        return node;
+    }
+
+    // delete helper (recursion)
+    TreeNode* removeHelper(TreeNode* node, int id, bool& removed) {
+        if (node == NULL) return NULL;
+
+        if (id < node->data.id) {
+            node->left = removeHelper(node->left, id, removed);
+        } else if (id > node->data.id) {
+            node->right = removeHelper(node->right, id, removed);
+        } else {
+            removed = true;
+            // Case 1 aur 2: 0 ya 1 child
+            if (node->left == NULL) {
+                TreeNode* temp = node->right;
+                delete node;
+                return temp;
+            }
+            if (node->right == NULL) {
+                TreeNode* temp = node->left;
+                delete node;
+                return temp;
+            }
+            // Case 3: 2 children -> inorder successor (right ka sab se chhota)
+            TreeNode* successor = minNode(node->right);
+            node->data = successor->data;
+            bool dummy = false;
+            node->right = removeHelper(node->right, successor->data.id, dummy);
+        }
+        return node;
+    }
+
+    // inorder display helper: left, node, right (sorted order)
+    void inorderHelper(TreeNode* node, int& shown, int limit) {
+        if (node == NULL || shown >= limit) return;
+        inorderHelper(node->left, shown, limit);
+        if (shown < limit) {
+            printParcel(node->data);
+            shown++;
+        }
+        inorderHelper(node->right, shown, limit);
+    }
+
 public:
     BST() {
         root = NULL;
@@ -284,6 +333,33 @@ public:
         return NULL;
     }
 
+    // DELETE: 3 cases (0, 1, 2 children) -> O(log n) average
+    bool remove(int id) {
+        bool removed = false;
+        root = removeHelper(root, id, removed);
+        if (removed) size--;
+        return removed;
+    }
+
+    // UPDATE: node dhoondo, data badal do -> O(log n) average
+    bool update(int id, Parcel newData) {
+        TreeNode* node = search(id);
+        if (node == NULL) {
+            return false;
+        }
+        node->data.sender = newData.sender;
+        node->data.receiver = newData.receiver;
+        node->data.city = newData.city;
+        node->data.weight = newData.weight;
+        return true;
+    }
+
+    // DISPLAY: sorted order (inorder) mein pehle 'limit' parcels
+    void display(int limit) {
+        int shown = 0;
+        inorderHelper(root, shown, limit);
+    }
+
     int count() {
         return size;
     }
@@ -301,15 +377,26 @@ int main() {
     tree.insert({1002, "Ahmed", "Hira", "Karachi", 4.0});
     tree.insert({1008, "Bilal", "Zainab", "Multan", 1.2});
     tree.insert({1001, "Usman", "Fatima", "Quetta", 3.3});
+    tree.insert({1003, "Hassan", "Ayesha", "Peshawar", 5.1});
 
-    TreeNode* found = tree.search(1002);
-    if (found != NULL) {
-        cout << "Search 1002: found, sender = " << found->data.sender << endl;
-    }
-    if (tree.search(9999) == NULL) {
-        cout << "Search 9999: not found" << endl;
-    }
-    cout << "Duplicate insert 1005: " << tree.insert({1005, "X", "Y", "Z", 1.0}) << endl;
+    cout << "--- After insert (sorted by ID) ---" << endl;
+    tree.display(10);
+
+    tree.update(1002, {1002, "Zainab", "Bilal", "Faisalabad", 9.9});
+    cout << "--- After update 1002 ---" << endl;
+    tree.display(10);
+
+    tree.remove(1001);   // leaf (0 child)
+    cout << "--- After delete 1001 (leaf) ---" << endl;
+    tree.display(10);
+
+    tree.remove(1002);   // 1 child
+    cout << "--- After delete 1002 (1 child) ---" << endl;
+    tree.display(10);
+
+    tree.remove(1005);   // root, 2 children
+    cout << "--- After delete 1005 (root, 2 children) ---" << endl;
+    tree.display(10);
 
     cout << "Count: " << tree.count() << endl;
     cout << "Memory: " << tree.memoryUsed() << " bytes" << endl;
