@@ -399,10 +399,12 @@ int main() {
         }
 
         int step = n / ops;   // har 'step' parcels ke baad ek parcel chunenge
+        if (step < 1) step = 1;
 
         clock_t start, end;                  // stopwatch ke liye
         double tIns, tSea, tUpd, tDel, mem;  // time (ms) aur memory (MB)
         long bytes;                          // memory bytes mein
+        int found;                           // search se kitne parcels mile
 
         // =============== 1) ARRAY ===============
         DynamicArray arr;
@@ -417,12 +419,14 @@ int main() {
         bytes = arr.memoryUsed();
         mem = bytes / 1024.0 / 1024.0;
 
+        found = 0;
         start = clock();
         for (int i = 0; i < ops; i++) {
-            arr.search(all[i * step].id);
+            if (arr.search(all[i * step].id) != -1) found++;
         }
         end = clock();
         tSea = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+        cout << "Array found: " << found << endl;
 
         start = clock();
         for (int i = 0; i < ops; i++) {
@@ -457,12 +461,14 @@ int main() {
         bytes = list.memoryUsed();
         mem = bytes / 1024.0 / 1024.0;
 
+        found = 0;
         start = clock();
         for (int i = 0; i < ops; i++) {
-            list.search(all[i * step].id);
+            if (list.search(all[i * step].id) != NULL) found++;
         }
         end = clock();
         tSea = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+        cout << "List found: " << found << endl;
 
         start = clock();
         for (int i = 0; i < ops; i++) {
@@ -497,12 +503,14 @@ int main() {
         bytes = tree.memoryUsed();
         mem = bytes / 1024.0 / 1024.0;
 
+        found = 0;
         start = clock();
         for (int i = 0; i < ops; i++) {
-            tree.search(all[i * step].id);
+            if (tree.search(all[i * step].id) != NULL) found++;
         }
         end = clock();
         tSea = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+        cout << "BST found: " << found << endl;
 
         start = clock();
         for (int i = 0; i < ops; i++) {
