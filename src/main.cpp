@@ -213,30 +213,105 @@ public:
     }
 };
 
+// ===== STRUCTURE 3: BINARY SEARCH TREE =====
+struct TreeNode {
+    Parcel data;
+    TreeNode* left;     // chhota ID yahan
+    TreeNode* right;    // bada ID yahan
+};
+
+class BST {
+    TreeNode* root;
+    int size;
+
+    // insert helper (recursion)
+    TreeNode* insertHelper(TreeNode* node, Parcel p, bool& added) {
+        if (node == NULL) {
+            TreeNode* newNode = new TreeNode;
+            newNode->data = p;
+            newNode->left = NULL;
+            newNode->right = NULL;
+            added = true;
+            return newNode;
+        }
+        if (p.id < node->data.id) {
+            node->left = insertHelper(node->left, p, added);
+        } else if (p.id > node->data.id) {
+            node->right = insertHelper(node->right, p, added);
+        }
+        // barabar ho to duplicate hai, added false rahega
+        return node;
+    }
+
+    // saare nodes delete karna (destructor ke liye)
+    void destroy(TreeNode* node) {
+        if (node == NULL) return;
+        destroy(node->left);
+        destroy(node->right);
+        delete node;
+    }
+
+public:
+    BST() {
+        root = NULL;
+        size = 0;
+    }
+
+    ~BST() {
+        destroy(root);
+    }
+
+    // INSERT: root se shuru, chhota left, bada right -> O(log n) average
+    bool insert(Parcel p) {
+        bool added = false;
+        root = insertHelper(root, p, added);
+        if (added) size++;
+        return added;
+    }
+
+    // SEARCH: har step par aadha hissa chhod do -> O(log n) average
+    TreeNode* search(int id) {
+        TreeNode* current = root;
+        while (current != NULL) {
+            if (id == current->data.id) {
+                return current;
+            } else if (id < current->data.id) {
+                current = current->left;
+            } else {
+                current = current->right;
+            }
+        }
+        return NULL;
+    }
+
+    int count() {
+        return size;
+    }
+
+    // memory (bytes): object + har node (2 pointers)
+    long memoryUsed() {
+        return sizeof(BST) + (long)size * sizeof(TreeNode);
+    }
+};
+
 int main() {
-    LinkedList list;
+    BST tree;
 
-    list.insert({1001, "Ali", "Sara", "Lahore", 2.5});
-    list.insert({1002, "Ahmed", "Hira", "Karachi", 4.0});
-    list.insert({1003, "Bilal", "Zainab", "Multan", 1.2});
+    tree.insert({1005, "Ali", "Sara", "Lahore", 2.5});
+    tree.insert({1002, "Ahmed", "Hira", "Karachi", 4.0});
+    tree.insert({1008, "Bilal", "Zainab", "Multan", 1.2});
+    tree.insert({1001, "Usman", "Fatima", "Quetta", 3.3});
 
-    cout << "--- After insert (newest first) ---" << endl;
-    list.display(10);
-
-    Node* found = list.search(1002);
+    TreeNode* found = tree.search(1002);
     if (found != NULL) {
         cout << "Search 1002: found, sender = " << found->data.sender << endl;
     }
+    if (tree.search(9999) == NULL) {
+        cout << "Search 9999: not found" << endl;
+    }
+    cout << "Duplicate insert 1005: " << tree.insert({1005, "X", "Y", "Z", 1.0}) << endl;
 
-    list.update(1002, {1002, "Usman", "Fatima", "Quetta", 9.9});
-    cout << "--- After update ---" << endl;
-    list.display(10);
-
-    list.remove(1001);
-    cout << "--- After delete 1001 ---" << endl;
-    list.display(10);
-
-    cout << "Count: " << list.count() << endl;
-    cout << "Memory: " << list.memoryUsed() << " bytes" << endl;
+    cout << "Count: " << tree.count() << endl;
+    cout << "Memory: " << tree.memoryUsed() << " bytes" << endl;
     return 0;
 }
