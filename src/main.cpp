@@ -109,27 +109,134 @@ public:
     }
 };
 
+// ===== STRUCTURE 2: SINGLY LINKED LIST =====
+struct Node {
+    Parcel data;
+    Node* next;        // agle node ka address
+};
+
+class LinkedList {
+    Node* head;        // pehle node ka address
+    int size;
+
+public:
+    LinkedList() {
+        head = NULL;
+        size = 0;
+    }
+
+    ~LinkedList() {
+        while (head != NULL) {
+            Node* temp = head;
+            head = head->next;
+            delete temp;
+        }
+    }
+
+    // SEARCH: head se shuru karke ek ek node dekho -> O(n)
+    Node* search(int id) {
+        Node* current = head;
+        while (current != NULL) {
+            if (current->data.id == id) {
+                return current;
+            }
+            current = current->next;
+        }
+        return NULL;
+    }
+
+    // INSERT: duplicate check O(n), phir head par add O(1)
+    bool insert(Parcel p) {
+        if (search(p.id) != NULL) {
+            return false;
+        }
+        Node* newNode = new Node;
+        newNode->data = p;
+        newNode->next = head;
+        head = newNode;
+        size++;
+        return true;
+    }
+
+    // DELETE: node dhoondo, phir pichle node ka next jod do -> O(n)
+    bool remove(int id) {
+        Node* current = head;
+        Node* previous = NULL;
+        while (current != NULL) {
+            if (current->data.id == id) {
+                if (previous == NULL) {
+                    head = current->next;       // pehla node tha
+                } else {
+                    previous->next = current->next;
+                }
+                delete current;
+                size--;
+                return true;
+            }
+            previous = current;
+            current = current->next;
+        }
+        return false;
+    }
+
+    // UPDATE: node dhoondo, data badal do -> O(n)
+    bool update(int id, Parcel newData) {
+        Node* node = search(id);
+        if (node == NULL) {
+            return false;
+        }
+        node->data.sender = newData.sender;
+        node->data.receiver = newData.receiver;
+        node->data.city = newData.city;
+        node->data.weight = newData.weight;
+        return true;
+    }
+
+    // DISPLAY: pehle 'limit' parcels dikhao
+    void display(int limit) {
+        Node* current = head;
+        int i = 0;
+        while (current != NULL && i < limit) {
+            printParcel(current->data);
+            current = current->next;
+            i++;
+        }
+    }
+
+    int count() {
+        return size;
+    }
+
+    // memory (bytes): object + har node
+    long memoryUsed() {
+        return sizeof(LinkedList) + (long)size * sizeof(Node);
+    }
+};
+
 int main() {
-    DynamicArray arr;
+    LinkedList list;
 
-    arr.insert({1001, "Ali", "Sara", "Lahore", 2.5});
-    arr.insert({1002, "Ahmed", "Hira", "Karachi", 4.0});
-    arr.insert({1003, "Bilal", "Zainab", "Multan", 1.2});
+    list.insert({1001, "Ali", "Sara", "Lahore", 2.5});
+    list.insert({1002, "Ahmed", "Hira", "Karachi", 4.0});
+    list.insert({1003, "Bilal", "Zainab", "Multan", 1.2});
 
-    cout << "--- After insert ---" << endl;
-    arr.display(10);
+    cout << "--- After insert (newest first) ---" << endl;
+    list.display(10);
 
-    cout << "Search 1002: position " << arr.search(1002) << endl;
+    Node* found = list.search(1002);
+    if (found != NULL) {
+        cout << "Search 1002: found, sender = " << found->data.sender << endl;
+    }
 
-    arr.update(1002, {1002, "Usman", "Fatima", "Quetta", 9.9});
+    list.update(1002, {1002, "Usman", "Fatima", "Quetta", 9.9});
     cout << "--- After update ---" << endl;
-    arr.display(10);
+    list.display(10);
 
-    arr.remove(1001);
+    list.remove(1001);
     cout << "--- After delete 1001 ---" << endl;
-    arr.display(10);
+    list.display(10);
 
-    cout << "Count: " << arr.count() << endl;
-    cout << "Memory: " << arr.memoryUsed() << " bytes" << endl;
+    cout << "Count: " << list.count() << endl;
+    cout << "Memory: " << list.memoryUsed() << " bytes" << endl;
     return 0;
 }
