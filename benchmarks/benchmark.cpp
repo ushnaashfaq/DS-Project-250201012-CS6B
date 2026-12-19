@@ -19,9 +19,9 @@ void printParcel(Parcel p) {
 
 // ===== STRUCTURE 1: DYNAMIC ARRAY =====
 class DynamicArray {
-    Parcel* data;     // parcels ka array
-    int size;         // abhi kitne parcels hain
-    int capacity;     // array ki total jagah
+    Parcel* data;
+    int size;
+    int capacity;
 
     // jagah khatam ho jaye to array double kar do
     void grow() {
@@ -45,7 +45,7 @@ public:
         delete[] data;
     }
 
-    // SEARCH: shuru se aakhir tak check karo  -> O(n)
+    // SEARCH: shuru se aakhir tak check karo -> O(n)
     int search(int id) {
         for (int i = 0; i < size; i++) {
             if (data[i].id == id) {
@@ -55,7 +55,7 @@ public:
         return -1;
     }
 
-    // INSERT: pehle duplicate check O(n), phir aakhir mein add
+    // INSERT: duplicate check O(n), phir aakhir mein add
     bool insert(Parcel p) {
         if (search(p.id) != -1) {
             return false;
@@ -68,7 +68,7 @@ public:
         return true;
     }
 
-    // DELETE: dhoondo, phir baaki sab ko ek jagah aage khiskao -> O(n)
+    // DELETE: dhoondo, baaki sab ko aage khiskao -> O(n)
     bool remove(int id) {
         int pos = search(id);
         if (pos == -1) {
@@ -81,7 +81,7 @@ public:
         return true;
     }
 
-    // UPDATE: dhoondo, phir data badal do -> O(n)
+    // UPDATE: dhoondo, data badal do -> O(n)
     bool update(int id, Parcel newData) {
         int pos = search(id);
         if (pos == -1) {
@@ -179,6 +179,7 @@ public:
         return false;
     }
 
+    // UPDATE: node dhoondo, data badal do -> O(n)
     bool update(int id, Parcel newData) {
         Node* node = search(id);
         if (node == NULL) {
@@ -245,6 +246,7 @@ class BST {
         delete node;
     }
 
+    // sab se chhota ID wala node (left-most)
     TreeNode* minNode(TreeNode* node) {
         while (node->left != NULL) {
             node = node->left;
@@ -261,6 +263,7 @@ class BST {
             node->right = removeHelper(node->right, id, removed);
         } else {
             removed = true;
+            // 0 ya 1 child
             if (node->left == NULL) {
                 TreeNode* temp = node->right;
                 delete node;
@@ -271,6 +274,7 @@ class BST {
                 delete node;
                 return temp;
             }
+            // 2 children: inorder successor
             TreeNode* successor = minNode(node->right);
             node->data = successor->data;
             bool dummy = false;
@@ -299,6 +303,7 @@ public:
         destroy(root);
     }
 
+    // INSERT -> O(log n) average
     bool insert(Parcel p) {
         bool added = false;
         root = insertHelper(root, p, added);
@@ -306,6 +311,7 @@ public:
         return added;
     }
 
+    // SEARCH -> O(log n) average
     TreeNode* search(int id) {
         TreeNode* current = root;
         while (current != NULL) {
@@ -320,6 +326,7 @@ public:
         return NULL;
     }
 
+    // DELETE -> O(log n) average
     bool remove(int id) {
         bool removed = false;
         root = removeHelper(root, id, removed);
@@ -327,6 +334,7 @@ public:
         return removed;
     }
 
+    // UPDATE -> O(log n) average
     bool update(int id, Parcel newData) {
         TreeNode* node = search(id);
         if (node == NULL) {
@@ -367,22 +375,20 @@ int loadData(string path, Parcel* all, int maxCount) {
     return n;
 }
 
-// stopwatch ka farq milliseconds mein
-double elapsedMs(clock_t start, clock_t end) {
-    return (end - start) * 1000.0 / CLOCKS_PER_SEC;
-}
-
 int main() {
     int sizes[4] = {10000, 25000, 50000, 100000};
     string files[4] = {"data/parcels_10000.txt", "data/parcels_25000.txt",
                        "data/parcels_50000.txt", "data/parcels_100000.txt"};
 
+    // results ki file banao aur pehli line (heading) likho
     ofstream out("benchmarks/results.csv");
     out << "N,Structure,Insert_ms,Search_ms,Update_ms,Delete_ms,Memory_MB" << endl;
 
-    int ops = 1000;   // search/update/delete kitni baar
+    int ops = 10000;   // search, update, delete kitni baar karne hain
 
     for (int s = 0; s < 4; s++) {
+
+        // file se parcels padho
         Parcel* all = new Parcel[sizes[s]];
         int n = loadData(files[s], all, sizes[s]);
         cout << "=== N = " << n << " ===" << endl;
@@ -392,68 +398,135 @@ int main() {
             continue;
         }
 
-        int step = n / ops;   // 1000 IDs poore data mein barabar faasle par
+        int step = n / ops;   // har 'step' parcels ke baad ek parcel chunenge
 
-        for (int d = 0; d < 3; d++) {
-            DynamicArray arr;
-            LinkedList list;
-            BST tree;
-            string name;
-            double tIns, tSea, tUpd, tDel, mem;
-            clock_t start;
+        clock_t start, end;                  // stopwatch ke liye
+        double tIns, tSea, tUpd, tDel, mem;  // time (ms) aur memory (MB)
+        long bytes;                          // memory bytes mein
 
-            // ---- INSERT ----
-            start = clock();
-            for (int i = 0; i < n; i++) {
-                if (d == 0) arr.insert(all[i]);
-                else if (d == 1) list.insert(all[i]);
-                else tree.insert(all[i]);
-            }
-            tIns = elapsedMs(start, clock());
+        // =============== 1) ARRAY ===============
+        DynamicArray arr;
 
-            if (d == 0) { name = "Array";      mem = arr.memoryUsed(); }
-            else if (d == 1) { name = "LinkedList"; mem = list.memoryUsed(); }
-            else { name = "BST";        mem = tree.memoryUsed(); }
-            mem = mem / (1024.0 * 1024.0);
-
-            // ---- SEARCH ----
-            start = clock();
-            for (int i = 0; i < ops; i++) {
-                int id = all[i * step].id;
-                if (d == 0) arr.search(id);
-                else if (d == 1) list.search(id);
-                else tree.search(id);
-            }
-            tSea = elapsedMs(start, clock());
-
-            // ---- UPDATE ----
-            start = clock();
-            for (int i = 0; i < ops; i++) {
-                Parcel p = all[i * step];
-                if (d == 0) arr.update(p.id, p);
-                else if (d == 1) list.update(p.id, p);
-                else tree.update(p.id, p);
-            }
-            tUpd = elapsedMs(start, clock());
-
-            // ---- DELETE ----
-            start = clock();
-            for (int i = 0; i < ops; i++) {
-                int id = all[i * step].id;
-                if (d == 0) arr.remove(id);
-                else if (d == 1) list.remove(id);
-                else tree.remove(id);
-            }
-            tDel = elapsedMs(start, clock());
-
-            cout << name << " | insert " << tIns << " ms | search " << tSea
-                 << " ms | update " << tUpd << " ms | delete " << tDel
-                 << " ms | memory " << mem << " MB" << endl;
-            out << n << "," << name << "," << tIns << "," << tSea << ","
-                << tUpd << "," << tDel << "," << mem << endl;
+        start = clock();
+        for (int i = 0; i < n; i++) {
+            arr.insert(all[i]);
         }
+        end = clock();
+        tIns = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        bytes = arr.memoryUsed();
+        mem = bytes / 1024.0 / 1024.0;
+
+        start = clock();
+        for (int i = 0; i < ops; i++) {
+            arr.search(all[i * step].id);
+        }
+        end = clock();
+        tSea = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        start = clock();
+        for (int i = 0; i < ops; i++) {
+            arr.update(all[i * step].id, all[i * step]);
+        }
+        end = clock();
+        tUpd = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        start = clock();
+        for (int i = 0; i < ops; i++) {
+            arr.remove(all[i * step].id);
+        }
+        end = clock();
+        tDel = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        cout << "Array      | insert " << tIns << " | search " << tSea
+             << " | update " << tUpd << " | delete " << tDel
+             << " | memory " << mem << " MB" << endl;
+        out << n << ",Array," << tIns << "," << tSea << ","
+            << tUpd << "," << tDel << "," << mem << endl;
+
+        // =============== 2) LINKED LIST ===============
+        LinkedList list;
+
+        start = clock();
+        for (int i = 0; i < n; i++) {
+            list.insert(all[i]);
+        }
+        end = clock();
+        tIns = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        bytes = list.memoryUsed();
+        mem = bytes / 1024.0 / 1024.0;
+
+        start = clock();
+        for (int i = 0; i < ops; i++) {
+            list.search(all[i * step].id);
+        }
+        end = clock();
+        tSea = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        start = clock();
+        for (int i = 0; i < ops; i++) {
+            list.update(all[i * step].id, all[i * step]);
+        }
+        end = clock();
+        tUpd = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        start = clock();
+        for (int i = 0; i < ops; i++) {
+            list.remove(all[i * step].id);
+        }
+        end = clock();
+        tDel = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        cout << "LinkedList | insert " << tIns << " | search " << tSea
+             << " | update " << tUpd << " | delete " << tDel
+             << " | memory " << mem << " MB" << endl;
+        out << n << ",LinkedList," << tIns << "," << tSea << ","
+            << tUpd << "," << tDel << "," << mem << endl;
+
+        // =============== 3) BST ===============
+        BST tree;
+
+        start = clock();
+        for (int i = 0; i < n; i++) {
+            tree.insert(all[i]);
+        }
+        end = clock();
+        tIns = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        bytes = tree.memoryUsed();
+        mem = bytes / 1024.0 / 1024.0;
+
+        start = clock();
+        for (int i = 0; i < ops; i++) {
+            tree.search(all[i * step].id);
+        }
+        end = clock();
+        tSea = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        start = clock();
+        for (int i = 0; i < ops; i++) {
+            tree.update(all[i * step].id, all[i * step]);
+        }
+        end = clock();
+        tUpd = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        start = clock();
+        for (int i = 0; i < ops; i++) {
+            tree.remove(all[i * step].id);
+        }
+        end = clock();
+        tDel = (end - start) * 1000.0 / CLOCKS_PER_SEC;
+
+        cout << "BST        | insert " << tIns << " | search " << tSea
+             << " | update " << tUpd << " | delete " << tDel
+             << " | memory " << mem << " MB" << endl;
+        out << n << ",BST," << tIns << "," << tSea << ","
+            << tUpd << "," << tDel << "," << mem << endl;
+
         delete[] all;
     }
+
     out.close();
     cout << "results.csv ban gayi" << endl;
     return 0;
