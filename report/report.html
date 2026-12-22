@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Data Structures Semester Project Report</title>
+<style>
+  @page { size: A4; margin: 15mm; }
+  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.4; max-width: 180mm; margin: auto; color: #111; }
+  h1 { font-size: 16pt; text-align: center; }
+  h2 { font-size: 13pt; border-bottom: 1px solid #888; margin-top: 14px; break-after: avoid; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 8px 0; break-inside: avoid; }
+  th, td { border: 1px solid #999; padding: 3px 6px; text-align: center; }
+  th { background: #eee; }
+  .charts { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .charts svg { width: 49%; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Performance Benchmarking of Parcel Record Retrieval using Array, Singly Linked List and Binary Search Tree</h1>
+
+<h2>1. Title, Repository and Problem Formulation</h2>
+<p><b>Name:</b> Ushna Ashfaq &nbsp; <b>Reg. No:</b> 250201012 &nbsp; <b>Section:</b> CS6B<br>
+<b>Course:</b> 209111 Data Structures &nbsp; <b>Instructor:</b> Hashim Ayub &nbsp; <b>Semester:</b> Fall 2026<br>
+<b>GitHub:</b> <a href="https://github.com/ushnaashfaq/DS-Project-250201012-CS6B">https://github.com/ushnaashfaq/DS-Project-250201012-CS6B</a></p>
+<p><b>Motivation:</b> Courier companies must quickly find, add, change and remove parcel records by tracking ID. The data structure chosen decides how well this scales as the number of parcels grows.</p>
+<p><b>Problem:</b> Given N parcel records with unique integer tracking IDs, support insert, search, update, delete and display, and compare three data structures on execution time and memory.</p>
+<p><b>Schema:</b> id (int, unique), sender (string), receiver (string), city (string), weight (double).<br>
+<b>Dataset:</b> synthetic, created by data_scripts/generate.cpp at N = 10,000, 25,000, 50,000 and 100,000. IDs start at 1,000,000 and are shuffled into random order. Sender and receiver come from 10 names, city from 8 Pakistani cities, weight from 0.10 to 30.09 kg.</p>
+
+<h2>2. Theoretical Complexity Analysis</h2>
+<table>
+<tr><th>Operation (best / average / worst)</th><th>Dynamic Array</th><th>Singly Linked List</th><th>Binary Search Tree</th></tr>
+<tr><td>Search</td><td>O(1) / O(n) / O(n)</td><td>O(1) / O(n) / O(n)</td><td>O(1) / O(log n) / O(n)</td></tr>
+<tr><td>Insert (with duplicate check)</td><td>O(n) / O(n) / O(n)</td><td>O(1) / O(n) / O(n)</td><td>O(1) / O(log n) / O(n)</td></tr>
+<tr><td>Update</td><td>O(1) / O(n) / O(n)</td><td>O(1) / O(n) / O(n)</td><td>O(1) / O(log n) / O(n)</td></tr>
+<tr><td>Delete</td><td>O(n) / O(n) / O(n)</td><td>O(1) / O(n) / O(n)</td><td>O(1) / O(log n) / O(n)</td></tr>
+<tr><td>Space</td><td>O(n)</td><td>O(n)</td><td>O(n)</td></tr>
+</table>
+<p><b>Derivations.</b> A linear search stops after 1 comparison in the best case, about n/2 on average for a stored ID and n in the worst case. Inserting a new ID must first check all existing records, so building n records costs 0 + 1 + ... + (n-1) = O(n&sup2;) for both the array and the list (a list insert into an empty list is O(1)). Array delete costs the search plus shifting every later element, which totals n steps wherever the item is. A BST discards one subtree at each step, so its cost equals the depth visited: about O(log n) for random keys, but O(n) if keys arrive in sorted order and the tree becomes a chain.</p>
+
+<h2>3. System Architecture and Implementation</h2>
+<p><b>Dynamic Array:</b> one contiguous block of Parcel objects. It starts with capacity 10 and doubles when full. Delete shifts later elements left to keep the block without gaps.</p>
+<p><b>Singly Linked List:</b> each node holds a Parcel and a next pointer. New records are added at the head after the duplicate check. Delete relinks the previous node, with a separate case for the head.</p>
+<p><b>Binary Search Tree:</b> each node holds a Parcel with left and right pointers, ordered by ID. Delete handles zero, one and two children; with two children the inorder successor replaces the node. The tree is not self-balancing.</p>
+<p><b>Edge cases:</b> duplicate IDs are rejected, missing IDs are reported, operations on empty structures are safe, and destructors free all allocated memory.</p>
+<p><b>Program:</b> src/main.cpp is a menu-driven program (insert, search, update, delete, display, count and memory, 10,000 mixed operations, change dataset). benchmarks/benchmark.cpp runs the scaling tests and writes results.csv.</p>
+
+<h2>4. Experimental Setup and Empirical Benchmarks</h2>
+<p><b>Hardware:</b> AMD Ryzen 5 7430U, 8 GB RAM (7.4 GB usable). <b>OS:</b> Windows 11 (build 26300). <b>Compiler:</b> g++ 16.2.0 (MinGW-W64), -O2. <b>Timer:</b> clock().</p>
+<p><b>Method:</b> Insert time is the time to load all N records. Search, update and delete times are each for 10,000 operations on IDs spread across the dataset.</p>
+<table id="results"></table>
+<div class="charts" id="charts"></div>
+<p><b>Memory:</b> the table above shows calculated structure size. Peak RAM of the whole process was measured with benchmarks/memory.cpp, one structure per run:</p><table><tr><th>Peak RAM (MB)</th><th>10k</th><th>25k</th><th>50k</th><th>100k</th></tr><tr><td>Array</td><td>7.28</td><td>11.95</td><td>18.78</td><td>31.79</td></tr><tr><td>Linked List</td><td>6.25</td><td>8.27</td><td>11.34</td><td>17.40</td></tr><tr><td>BST</td><td>6.49</td><td>8.54</td><td>12.11</td><td>18.98</td></tr></table><p>The array peaks highest because it keeps spare capacity and holds the old and new blocks together while doubling. The linked list uses the least.</p>
+<p><b>Mixed workload</b> (10,000 operations: equal search, update, insert and delete; N = 10,000):</p>
+<table>
+<tr><th>Array</th><th>Linked List</th><th>BST</th></tr>
+<tr><td>2486 ms</td><td>1584 ms</td><td>144 ms</td></tr>
+</table>
+
+<h2>5. Comparative Verdict and Trade-off Analysis</h2>
+<p><b>Best: Binary Search Tree.</b> It was fastest in every operation at every size. At N = 100,000 it searched about 170 times faster than the array and about 690 times faster than the linked list, because it follows one path instead of scanning all records.</p>
+<p><b>Worst for operations on loaded data: Dynamic Array.</b> Search, update and delete together took 35,041 ms at N = 100,000, against 14,464 ms for the linked list and 25 ms for the BST. The cause is delete, which must shift many records, each containing three strings.</p>
+<p><b>Where the linked list is weakest:</b> it was the slowest to load, search and update. It has the same O(n) search as the array, but its nodes are scattered in memory, so the processor cache helps far less. At N = 100,000 it searched about 4 times slower than the array. If the workload is mostly searching with few deletes, the linked list is the worst choice.</p>
+<p><b>Crossover:</b> none was observed between 10,000 and 100,000 records; the BST led throughout. The array used slightly less memory than the list at N = 10,000 but more at larger sizes because of unused capacity.</p>
+<p><b>Trade-off:</b> the BST uses more memory per record than the linked list and depends on random key order. A self-balancing tree such as AVL would guarantee O(log n) even for sorted IDs.</p>
+
+<h2>6. Conclusion and AI / Reference Declaration</h2>
+<p>For parcel lookup by tracking ID, the BST is the most suitable of the three structures tested. The array and linked list are simple but their linear-time operations do not scale well.</p>
+<p><b>Declaration:</b> The dataset is synthetic and generated by the project's own script; no external dataset was used. An AI assistant (Claude by Anthropic) was used to help write and debug code, build the menu program and draft this report.</p>
+
+<script>
+var N = [10000, 25000, 50000, 100000];
+var names = ["Array", "Linked List", "BST"];
+var colors = ["#1f77b4", "#d62728", "#2ca02c"];
+var data = {
+  "Insert (ms)": [[113,712,2861,11766],[372,2482,10842,47245],[15,39,92,185]],
+  "Search (ms)": [[104,210,575,1183],[361,1262,2147,4803],[3,2,3,7]],
+  "Update (ms)": [[98,237,570,1201],[345,1262,2161,4830],[3,5,7,9]],
+  "Delete (ms)": [[3118,9223,15668,32657],[336,1276,2127,4831],[4,4,7,9]],
+  "Memory (MB)": [[1.09,4.38,8.75,17.50],[1.14,2.86,5.72,11.44],[1.22,3.05,6.10,12.21]]
+};
+var rows = "<tr><th>N</th><th>Structure</th>";
+for (var k in data) rows += "<th>" + k + "</th>";
+rows += "</tr>";
+for (var i = 0; i < 4; i++) {
+  for (var s = 0; s < 3; s++) {
+    rows += "<tr><td>" + N[i] + "</td><td>" + names[s] + "</td>";
+    for (var k in data) rows += "<td>" + data[k][s][i] + "</td>";
+    rows += "</tr>";
+  }
+}
+document.getElementById("results").innerHTML = rows;
+
+function text(x, y, t, anchor, color) {
+  return '<text x="' + x + '" y="' + y + '" font-size="11" text-anchor="' + anchor + '" fill="' + (color || "#111") + '">' + t + '</text>';
+}
+var all = "";
+for (var k in data) {
+  var log = k != "Memory (MB)";
+  var max = log ? 100000 : 20;
+  function y(v) { return log ? 190 - (Math.log(v) / Math.log(max)) * 160 : 190 - (v / max) * 160; }
+  var g = '<svg viewBox="0 0 340 235">' + text(170, 14, k + (log ? ", log scale" : ""), "middle");
+  var ticks = log ? [1,10,100,1000,10000,100000] : [0,5,10,15,20];
+  ticks.forEach(function (t) {
+    g += '<line x1="50" x2="320" y1="' + y(t) + '" y2="' + y(t) + '" stroke="#ddd"/>' + text(45, y(t) + 4, t, "end");
+  });
+  for (var i = 0; i < 4; i++) g += text(70 + i * 77, 206, N[i] / 1000 + "k", "middle");
+  for (var s = 0; s < 3; s++) {
+    var pts = "";
+    for (var i = 0; i < 4; i++) {
+      var px = 70 + i * 77, py = y(data[k][s][i]);
+      pts += px + "," + py + " ";
+      g += '<circle cx="' + px + '" cy="' + py + '" r="3" fill="' + colors[s] + '"/>';
+    }
+    g += '<polyline points="' + pts + '" fill="none" stroke="' + colors[s] + '" stroke-width="2"/>';
+    g += text(90 + s * 90, 227, names[s], "middle", colors[s]);
+  }
+  all += g + "</svg>";
+}
+document.getElementById("charts").innerHTML = all;
+</script>
+</body>
+</html>
