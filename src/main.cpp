@@ -551,7 +551,7 @@ int main() {
             for (int w = 1; w <= 3; w++) {
                 double ms = mixedTest(w);
                 cout << names[w - 1] << ": " << ms << " ms" << endl;
-                out << total << "," << names[w - 1] << "," << ms << endl;
+                out << total << "," << names[w - 1] << "," << ms << "," << (w == 1 ? arr->memoryUsed() : w == 2 ? ll->memoryUsed() : tree->memoryUsed()) / 1048576.0 << endl;
             }
             cout << "Saved. Use option 8 to reload before testing again." << endl;
         }
