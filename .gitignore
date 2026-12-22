@@ -72,3 +72,5 @@ data/
 
 # Benchmark results (report ke liye chahiye)
 !benchmarks/results.csv
+
+.vs/

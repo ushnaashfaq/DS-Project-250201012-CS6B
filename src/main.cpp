@@ -1,5 +1,8 @@
 #include <iostream>
 #include <string>
+#include <fstream>
+#include <ctime>
+#include <cstdlib>
 using namespace std;
 
 struct Parcel {
@@ -12,16 +15,16 @@ struct Parcel {
 
 void printParcel(Parcel p) {
     cout << p.id << " | " << p.sender << " -> " << p.receiver
-         << " | " << p.city << " | " << p.weight << "kg" << endl;
+        << " | " << p.city << " | " << p.weight << "kg" << endl;
 }
 
 // ===== STRUCTURE 1: DYNAMIC ARRAY =====
 class DynamicArray {
-    Parcel* data;     // parcels ka array
-    int size;         // abhi kitne parcels hain
-    int capacity;     // array ki total jagah
+    Parcel* data;     // array of parcels
+    int size;         // number of parcels stored
+    int capacity;     // total space in the array
 
-    // jagah khatam ho jaye to array double kar do
+    // double the capacity when the array is full
     void grow() {
         capacity = capacity * 2;
         Parcel* newData = new Parcel[capacity];
@@ -43,20 +46,20 @@ public:
         delete[] data;
     }
 
-    // SEARCH: shuru se aakhir tak check karo  -> O(n)
+    // SEARCH: linear scan, O(n)
     int search(int id) {
         for (int i = 0; i < size; i++) {
             if (data[i].id == id) {
-                return i;      // mil gaya, position wapas karo
+                return i;
             }
         }
-        return -1;             // nahi mila
+        return -1;
     }
 
-    // INSERT: pehle duplicate check O(n), phir aakhir mein add
+    // INSERT: duplicate check O(n), then add at the end
     bool insert(Parcel p) {
         if (search(p.id) != -1) {
-            return false;      // ID pehle se maujood hai
+            return false;
         }
         if (size == capacity) {
             grow();
@@ -66,7 +69,7 @@ public:
         return true;
     }
 
-    // DELETE: dhoondo, phir baaki sab ko ek jagah aage khiskao -> O(n)
+    // DELETE: find, then shift the remaining items left, O(n)
     bool remove(int id) {
         int pos = search(id);
         if (pos == -1) {
@@ -79,7 +82,7 @@ public:
         return true;
     }
 
-    // UPDATE: dhoondo, phir sender/receiver/city/weight badal do -> O(n)
+    // UPDATE: O(n)
     bool update(int id, Parcel newData) {
         int pos = search(id);
         if (pos == -1) {
@@ -92,7 +95,6 @@ public:
         return true;
     }
 
-    // DISPLAY: pehle 'limit' parcels dikhao
     void display(int limit) {
         for (int i = 0; i < size && i < limit; i++) {
             printParcel(data[i]);
@@ -103,7 +105,6 @@ public:
         return size;
     }
 
-    // memory (bytes): object + poora array
     long memoryUsed() {
         return sizeof(DynamicArray) + (long)capacity * sizeof(Parcel);
     }
@@ -112,11 +113,11 @@ public:
 // ===== STRUCTURE 2: SINGLY LINKED LIST =====
 struct Node {
     Parcel data;
-    Node* next;        // agle node ka address
+    Node* next;        // address of the next node
 };
 
 class LinkedList {
-    Node* head;        // pehle node ka address
+    Node* head;
     int size;
 
 public:
@@ -133,7 +134,7 @@ public:
         }
     }
 
-    // SEARCH: head se shuru karke ek ek node dekho -> O(n)
+    // SEARCH: visit each node, O(n)
     Node* search(int id) {
         Node* current = head;
         while (current != NULL) {
@@ -145,7 +146,7 @@ public:
         return NULL;
     }
 
-    // INSERT: duplicate check O(n), phir head par add O(1)
+    // INSERT: duplicate check O(n), then add at the head O(1)
     bool insert(Parcel p) {
         if (search(p.id) != NULL) {
             return false;
@@ -158,15 +159,16 @@ public:
         return true;
     }
 
-    // DELETE: node dhoondo, phir pichle node ka next jod do -> O(n)
+    // DELETE: find the node, then link the previous node past it, O(n)
     bool remove(int id) {
         Node* current = head;
         Node* previous = NULL;
         while (current != NULL) {
             if (current->data.id == id) {
                 if (previous == NULL) {
-                    head = current->next;       // pehla node tha
-                } else {
+                    head = current->next;
+                }
+                else {
                     previous->next = current->next;
                 }
                 delete current;
@@ -179,7 +181,7 @@ public:
         return false;
     }
 
-    // UPDATE: node dhoondo, data badal do -> O(n)
+    // UPDATE: O(n)
     bool update(int id, Parcel newData) {
         Node* node = search(id);
         if (node == NULL) {
@@ -192,7 +194,6 @@ public:
         return true;
     }
 
-    // DISPLAY: pehle 'limit' parcels dikhao
     void display(int limit) {
         Node* current = head;
         int i = 0;
@@ -207,7 +208,6 @@ public:
         return size;
     }
 
-    // memory (bytes): object + har node
     long memoryUsed() {
         return sizeof(LinkedList) + (long)size * sizeof(Node);
     }
@@ -216,15 +216,14 @@ public:
 // ===== STRUCTURE 3: BINARY SEARCH TREE =====
 struct TreeNode {
     Parcel data;
-    TreeNode* left;     // chhota ID yahan
-    TreeNode* right;    // bada ID yahan
+    TreeNode* left;     // smaller IDs
+    TreeNode* right;    // larger IDs
 };
 
 class BST {
     TreeNode* root;
     int size;
 
-    // insert helper (recursion)
     TreeNode* insertHelper(TreeNode* node, Parcel p, bool& added) {
         if (node == NULL) {
             TreeNode* newNode = new TreeNode;
@@ -236,14 +235,13 @@ class BST {
         }
         if (p.id < node->data.id) {
             node->left = insertHelper(node->left, p, added);
-        } else if (p.id > node->data.id) {
+        }
+        else if (p.id > node->data.id) {
             node->right = insertHelper(node->right, p, added);
         }
-        // barabar ho to duplicate hai, added false rahega
         return node;
     }
 
-    // saare nodes delete karna (destructor ke liye)
     void destroy(TreeNode* node) {
         if (node == NULL) return;
         destroy(node->left);
@@ -251,7 +249,7 @@ class BST {
         delete node;
     }
 
-    // sab se chhota ID wala node dhoondo (left-most)
+    // node with the smallest ID (left-most)
     TreeNode* minNode(TreeNode* node) {
         while (node->left != NULL) {
             node = node->left;
@@ -259,17 +257,18 @@ class BST {
         return node;
     }
 
-    // delete helper (recursion)
     TreeNode* removeHelper(TreeNode* node, int id, bool& removed) {
         if (node == NULL) return NULL;
 
         if (id < node->data.id) {
             node->left = removeHelper(node->left, id, removed);
-        } else if (id > node->data.id) {
+        }
+        else if (id > node->data.id) {
             node->right = removeHelper(node->right, id, removed);
-        } else {
+        }
+        else {
             removed = true;
-            // Case 1 aur 2: 0 ya 1 child
+            // zero or one child
             if (node->left == NULL) {
                 TreeNode* temp = node->right;
                 delete node;
@@ -280,7 +279,7 @@ class BST {
                 delete node;
                 return temp;
             }
-            // Case 3: 2 children -> inorder successor (right ka sab se chhota)
+            // two children: use the inorder successor
             TreeNode* successor = minNode(node->right);
             node->data = successor->data;
             bool dummy = false;
@@ -289,7 +288,6 @@ class BST {
         return node;
     }
 
-    // inorder display helper: left, node, right (sorted order)
     void inorderHelper(TreeNode* node, int& shown, int limit) {
         if (node == NULL || shown >= limit) return;
         inorderHelper(node->left, shown, limit);
@@ -310,7 +308,7 @@ public:
         destroy(root);
     }
 
-    // INSERT: root se shuru, chhota left, bada right -> O(log n) average
+    // INSERT: O(log n) average
     bool insert(Parcel p) {
         bool added = false;
         root = insertHelper(root, p, added);
@@ -318,22 +316,24 @@ public:
         return added;
     }
 
-    // SEARCH: har step par aadha hissa chhod do -> O(log n) average
+    // SEARCH: O(log n) average
     TreeNode* search(int id) {
         TreeNode* current = root;
         while (current != NULL) {
             if (id == current->data.id) {
                 return current;
-            } else if (id < current->data.id) {
+            }
+            else if (id < current->data.id) {
                 current = current->left;
-            } else {
+            }
+            else {
                 current = current->right;
             }
         }
         return NULL;
     }
 
-    // DELETE: 3 cases (0, 1, 2 children) -> O(log n) average
+    // DELETE: O(log n) average
     bool remove(int id) {
         bool removed = false;
         root = removeHelper(root, id, removed);
@@ -341,7 +341,7 @@ public:
         return removed;
     }
 
-    // UPDATE: node dhoondo, data badal do -> O(log n) average
+    // UPDATE: O(log n) average
     bool update(int id, Parcel newData) {
         TreeNode* node = search(id);
         if (node == NULL) {
@@ -354,7 +354,6 @@ public:
         return true;
     }
 
-    // DISPLAY: sorted order (inorder) mein pehle 'limit' parcels
     void display(int limit) {
         int shown = 0;
         inorderHelper(root, shown, limit);
@@ -364,41 +363,206 @@ public:
         return size;
     }
 
-    // memory (bytes): object + har node (2 pointers)
     long memoryUsed() {
         return sizeof(BST) + (long)size * sizeof(TreeNode);
     }
 };
 
+// ===== MENU PROGRAM =====
+DynamicArray* arr = NULL;
+LinkedList* ll = NULL;
+BST* tree = NULL;
+Parcel* all = NULL;
+int total = 0;
+
+double readNumber(string msg) {
+    double x;
+    cout << msg;
+    while (!(cin >> x)) {
+        if (cin.eof()) exit(0);
+        cin.clear();
+        cin.ignore(1000, '\n');
+        cout << "Please enter a number: ";
+    }
+    return x;
+}
+
+void chooseDataset() {
+    int sizes[4] = { 10000, 25000, 50000, 100000 };
+    string files[4] = { "data/parcels_10000.txt", "data/parcels_25000.txt",
+                       "data/parcels_50000.txt", "data/parcels_100000.txt" };
+    cout << "\n1) 10000  2) 25000  3) 50000  4) 100000" << endl;
+    int c = readNumber("Choose dataset: ");
+    while (c < 1 || c > 4) c = readNumber("Enter 1 to 4: ");
+
+    delete arr; delete ll; delete tree; delete[] all;
+    arr = new DynamicArray;
+    ll = new LinkedList;
+    tree = new BST;
+    all = new Parcel[sizes[c - 1]];
+    total = 0;
+
+    ifstream file(files[c - 1]);
+    cout << "Loading..." << endl;
+    while (total < sizes[c - 1] &&
+        file >> all[total].id >> all[total].sender >> all[total].receiver
+        >> all[total].city >> all[total].weight) {
+        arr->insert(all[total]);
+        ll->insert(all[total]);
+        tree->insert(all[total]);
+        total++;
+    }
+    if (total == 0) cout << "Data file not found." << endl;
+    else cout << total << " records loaded. Sample IDs: " << all[0].id
+        << ", " << all[total / 2].id << endl;
+}
+
+Parcel readParcel(int id) {
+    Parcel p;
+    p.id = id;
+    cout << "Sender (one word): ";
+    cin >> p.sender;
+    cout << "Receiver: ";
+    cin >> p.receiver;
+    cout << "City: ";
+    cin >> p.city;
+    p.weight = readNumber("Weight (kg): ");
+    return p;
+}
+
+// which: 1 = Array, 2 = Linked List, 3 = BST
+bool searchIn(int which, int id) {
+    if (which == 1) return arr->search(id) != -1;
+    if (which == 2) return ll->search(id) != NULL;
+    return tree->search(id) != NULL;
+}
+
+void updateIn(int which, Parcel p) {
+    if (which == 1) arr->update(p.id, p);
+    else if (which == 2) ll->update(p.id, p);
+    else tree->update(p.id, p);
+}
+
+void insertIn(int which, Parcel p) {
+    if (which == 1) arr->insert(p);
+    else if (which == 2) ll->insert(p);
+    else tree->insert(p);
+}
+
+void removeIn(int which, int id) {
+    if (which == 1) arr->remove(id);
+    else if (which == 2) ll->remove(id);
+    else tree->remove(id);
+}
+
+// 10000 mixed operations: search, update, insert, delete
+double mixedTest(int which) {
+    int found = 0;
+    clock_t start = clock();
+    for (int i = 0; i < 10000; i++) {
+        if (i % 4 == 0) {
+            if (searchIn(which, all[(i * 13) % total].id)) found++;
+        }
+        else if (i % 4 == 1) {
+            updateIn(which, all[(i * 11) % total]);
+        }
+        else if (i % 4 == 2) {
+            Parcel p = all[i % total];
+            p.id = 2000000 + i;      // new ID
+            insertIn(which, p);
+        }
+        else {
+            removeIn(which, all[(i * 7) % total].id);
+        }
+    }
+    double ms = (clock() - start) * 1000.0 / CLOCKS_PER_SEC;
+    cout << "found " << found << " | ";
+    return ms;
+}
+
 int main() {
-    BST tree;
+    cout << "===== PARCEL RECORD SYSTEM =====" << endl;
+    chooseDataset();
 
-    tree.insert({1005, "Ali", "Sara", "Lahore", 2.5});
-    tree.insert({1002, "Ahmed", "Hira", "Karachi", 4.0});
-    tree.insert({1008, "Bilal", "Zainab", "Multan", 1.2});
-    tree.insert({1001, "Usman", "Fatima", "Quetta", 3.3});
-    tree.insert({1003, "Hassan", "Ayesha", "Peshawar", 5.1});
+    while (true) {
+        cout << "\n1) Insert\n2) Search\n3) Update\n4) Delete\n5) Display\n"
+            << "6) Count and memory\n7) Mixed benchmark (10000 ops)\n"
+            << "8) Change / reload dataset\n0) Exit" << endl;
+        int choice = readNumber("Choice: ");
 
-    cout << "--- After insert (sorted by ID) ---" << endl;
-    tree.display(10);
+        if (choice == 0) {
+            break;
+        }
+        else if (choice == 1) {
+            Parcel p = readParcel(readNumber("Tracking ID: "));
+            if (searchIn(3, p.id)) {
+                cout << "ID already exists." << endl;
+            }
+            else {
+                for (int w = 1; w <= 3; w++) insertIn(w, p);
+                cout << "Inserted." << endl;
+            }
+        }
+        else if (choice == 2) {
+            int id = readNumber("Tracking ID: ");
+            TreeNode* node = tree->search(id);
+            if (node != NULL) printParcel(node->data);
+            else cout << "Parcel not found." << endl;
+        }
+        else if (choice == 3) {
+            int id = readNumber("Tracking ID: ");
+            if (!searchIn(3, id)) {
+                cout << "Parcel not found." << endl;
+            }
+            else {
+                Parcel p = readParcel(id);
+                for (int w = 1; w <= 3; w++) updateIn(w, p);
+                cout << "Updated." << endl;
+            }
+        }
+        else if (choice == 4) {
+            int id = readNumber("Tracking ID: ");
+            if (!searchIn(3, id)) {
+                cout << "Parcel not found." << endl;
+            }
+            else {
+                for (int w = 1; w <= 3; w++) removeIn(w, id);
+                cout << "Deleted." << endl;
+            }
+        }
+        else if (choice == 5) {
+            cout << "--- Array ---" << endl;
+            arr->display(5);
+            cout << "--- Linked List ---" << endl;
+            ll->display(5);
+            cout << "--- BST (sorted) ---" << endl;
+            tree->display(5);
+        }
+        else if (choice == 6) {
+            cout << "Records: " << tree->count() << endl;
+            cout << "Array: " << arr->memoryUsed() / 1048576.0 << " MB" << endl;
+            cout << "LinkedList: " << ll->memoryUsed() / 1048576.0 << " MB" << endl;
+            cout << "BST: " << tree->memoryUsed() / 1048576.0 << " MB" << endl;
+        }
+        else if (choice == 7) {
+            if (total == 0) continue;
+            string names[3] = { "Array", "LinkedList", "BST" };
+            ofstream out("benchmarks/mixed_results.csv", ios::app);
+            for (int w = 1; w <= 3; w++) {
+                double ms = mixedTest(w);
+                cout << names[w - 1] << ": " << ms << " ms" << endl;
+                out << total << "," << names[w - 1] << "," << ms << endl;
+            }
+            cout << "Saved. Use option 8 to reload before testing again." << endl;
+        }
+        else if (choice == 8) {
+            chooseDataset();
+        }
+        else {
+            cout << "Invalid choice." << endl;
+        }
+    }
 
-    tree.update(1002, {1002, "Zainab", "Bilal", "Faisalabad", 9.9});
-    cout << "--- After update 1002 ---" << endl;
-    tree.display(10);
-
-    tree.remove(1001);   // leaf (0 child)
-    cout << "--- After delete 1001 (leaf) ---" << endl;
-    tree.display(10);
-
-    tree.remove(1002);   // 1 child
-    cout << "--- After delete 1002 (1 child) ---" << endl;
-    tree.display(10);
-
-    tree.remove(1005);   // root, 2 children
-    cout << "--- After delete 1005 (root, 2 children) ---" << endl;
-    tree.display(10);
-
-    cout << "Count: " << tree.count() << endl;
-    cout << "Memory: " << tree.memoryUsed() << " bytes" << endl;
+    delete arr; delete ll; delete tree; delete[] all;
     return 0;
 }
